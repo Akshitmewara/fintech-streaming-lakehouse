@@ -58,5 +58,17 @@ services:
       minio:
         condition: service_healthy
 
+  spark-worker:
+    image: bitnami/spark:3.5
+    container_name: lakehouse-spark-worker
+    environment:
+      SPARK_MODE: worker
+      SPARK_MASTER_URL: spark://spark:7077
+      SPARK_WORKER_MEMORY: 2G
+      SPARK_WORKER_CORES: 2
+    depends_on:
+      spark:
+        condition: service_started
+
 volumes:
   minio-data:

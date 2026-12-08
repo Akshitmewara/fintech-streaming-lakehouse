@@ -27,11 +27,21 @@ SQL analytics on Iceberg (Athena / Spark SQL / Trino)
 Prerequisite: Docker Desktop on your Mac.
 
 ```bash
-docker compose up -d          # Kafka + Spark + MinIO
+docker compose up -d          # Kafka + Spark (master + worker) + MinIO
+docker compose ps             # wait until kafka and minio show healthy
+```
+
+Create the lake bucket once, in the MinIO console at http://localhost:9001
+(log in as minioadmin / minioadmin): **Buckets → Create Bucket → `warehouse`**.
+The Spark job writes its Iceberg tables to `s3a://warehouse`, so the bucket
+has to exist before the first run.
+
+```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python producer.py            # streams synthetic transactions into Kafka
 docker compose exec spark spark-submit \
+  --master spark://spark:7077 \
   --packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.6.1,org.apache.hadoop:hadoop-aws:3.3.4 \
   --conf spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions \
   --conf spark.sql.catalog.local=org.apache.iceberg.spark.SparkCatalog \
@@ -64,6 +74,6 @@ Then query the silver table from the Spark SQL shell or the MinIO console
 
 - `producer.py` — synthetic UPI transaction generator → Kafka
 - `spark_job.py` — Structured Streaming job: bronze + silver Iceberg tables
-- `docker-compose.yml` — Kafka (KRaft), Spark, MinIO
+- `docker-compose.yml` — Kafka (KRaft), Spark master + worker, MinIO
 - `requirements.txt` — producer dependencies
 - `analytics.sql` — example analytics queries on the silver table
